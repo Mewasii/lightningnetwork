@@ -1,0 +1,103 @@
+name: lnd-simnet
+
+services:
+  btcd:
+    image: ghcr.io/btcsuite/btcd:latest
+    container_name: btcd
+    hostname: btcd
+    command:
+      - "--simnet"
+      - "--txindex"
+      - "--rpcuser=${BTCD_RPCUSER:-user}"
+      - "--rpcpass=${BTCD_RPCPASS:-pass}"
+      - "--rpclisten=0.0.0.0:18556"
+      - "--listen=0.0.0.0:18555"
+      - "--rpccert=/rpc/rpc.cert"
+      - "--rpckey=/rpc/rpc.key"
+      - "--miningaddr=${MINING_ADDRESS}"
+    ports:
+      - "18555:18555"
+      - "18556:18556"
+    volumes:
+      - btcd_data:/root/.btcd
+      - btcd_rpc:/rpc
+    restart: unless-stopped
+
+  alice:
+    image: lightninglabs/lnd:v0.19.2-beta
+    container_name: alice
+    depends_on:
+      - btcd
+    command:
+      - "--alias=alice"
+      - "--bitcoin.active"
+      - "--bitcoin.simnet"
+      - "--bitcoin.node=btcd"
+      - "--rpclisten=0.0.0.0:10009"
+      - "--restlisten=0.0.0.0:8080"
+      - "--listen=0.0.0.0:9735"
+      - "--btcd.rpchost=btcd:18556"
+      - "--btcd.rpcuser=${BTCD_RPCUSER:-user}"
+      - "--btcd.rpcpass=${BTCD_RPCPASS:-pass}"
+      - "--btcd.rpccert=/rpc/rpc.cert"
+      - "--protocol.wumbo-channels"
+      - "--noseedbackup"
+    environment:
+      - LND_CHAIN=bitcoin
+      - LND_NETWORK=simnet
+    ports:
+      - "10009:10009"
+      - "8080:8080"
+      - "9735:9735"
+    volumes:
+      - alice_data:/root/.lnd
+      - btcd_rpc:/rpc:ro
+    restart: unless-stopped
+
+  bob:
+    image: lightninglabs/lnd:v0.19.2-beta
+    container_name: bob
+    depends_on:
+      - btcd
+    command:
+      - "--alias=bob"
+      - "--bitcoin.active"
+      - "--bitcoin.simnet"
+      - "--bitcoin.node=btcd"
+      - "--rpclisten=0.0.0.0:10009"
+      - "--restlisten=0.0.0.0:8080"
+      - "--listen=0.0.0.0:9735"
+      - "--btcd.rpchost=btcd:18556"
+      - "--btcd.rpcuser=${BTCD_RPCUSER:-user}"
+      - "--btcd.rpcpass=${BTCD_RPCPASS:-pass}"
+      - "--btcd.rpccert=/rpc/rpc.cert"
+      - "--protocol.wumbo-channels"
+      - "--noseedbackup"
+    environment:
+      - LND_CHAIN=bitcoin
+      - LND_NETWORK=simnet
+    ports:
+      - "10019:10009"
+      - "8081:8080"
+      - "9745:9735"
+    volumes:
+      - bob_data:/root/.lnd
+      - btcd_rpc:/rpc:ro
+    restart: unless-stopped
+
+  btcctl:
+    image: ghcr.io/btcsuite/btcd:latest
+    container_name: btcctl
+    depends_on:
+      - btcd
+    entrypoint: ["sleep"]
+    command: "infinity"
+    volumes:
+      - btcd_rpc:/rpc
+    restart: unless-stopped
+
+volumes:
+  btcd_data:
+  btcd_rpc:
+  alice_data:
+  bob_data:
